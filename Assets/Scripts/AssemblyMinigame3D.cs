@@ -7,7 +7,7 @@ using TMPro;
 /// Minigame MERACIK 3D. Pasang di objek Meja Racik (yang punya AssemblyStation).
 /// Saat E ditekan: kamera mendekat, mangkuk + wadah bahan + botol dressing muncul di meja.
 /// - Klik tahan wadah, seret ke atas mangkuk, lepas: potongan bahan jatuh ke mangkuk dengan fisika.
-/// - Klik botol, lalu tahan dan seret mengikuti garis zigzag: dressing tertuang dan menempel di salad.
+/// - Klik botol, lalu tahan klik di atas mangkuk: dressing tertuang bebas sampai botol habis.
 /// </summary>
 public class AssemblyMinigame3D : MonoBehaviour
 {
@@ -40,10 +40,10 @@ public class AssemblyMinigame3D : MonoBehaviour
     [Tooltip("Ketinggian jatuh potongan di atas mangkuk (dikali jari-jari mangkuk)")]
     public float dropHeight = 1.2f;
 
-    [Header("Dressing zigzag (perbandingan terhadap jari-jari mangkuk)")]
+    [Header("Dressing (perbandingan terhadap jari-jari mangkuk)")]
     public float drizzleWidth = 0.06f;
-    public float followRatio = 0.25f;
-    public float startRatio = 0.25f;
+    [Tooltip("Lama menuang (detik) sampai botol habis")]
+    public float pourSeconds = 2.5f;
 
     public static bool IsActive { get; private set; }
 
@@ -72,6 +72,7 @@ public class AssemblyMinigame3D : MonoBehaviour
     private LineRenderer guide, drizzle, stream;
     private GameObject startMarker;
     private readonly List<Vector2> drawn = new List<Vector2>();
+    private readonly List<LineRenderer> drizzles = new List<LineRenderer>();
     private readonly List<GameObject> seeds = new List<GameObject>();
     private static readonly Dictionary<AssemblyStation, List<Vector2>> savedDrizzle = new Dictionary<AssemblyStation, List<Vector2>>();
 
@@ -141,7 +142,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         BuildUI();
         RebuildTable();
         RespawnBowlContents();
-        statusText.text = "Seret wadah bahan ke mangkuk. Klik botol dressing, lalu tuang mengikuti garis zigzag.";
+        statusText.text = "Seret wadah bahan ke mangkuk. Klik botol dressing, lalu tahan klik di atas mangkuk sampai dressing habis.";
         RefreshTexts();
     }
 
@@ -151,7 +152,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         mode = Mode.None;
         if (root != null) Destroy(root);
         if (ui != null) Destroy(ui);
-        containers.Clear(); bottles.Clear(); pieces.Clear(); settling.Clear(); seeds.Clear();
+        containers.Clear(); bottles.Clear(); pieces.Clear(); settling.Clear(); seeds.Clear(); drizzles.Clear();
         var focus = CameraFocus.Get();
         if (focus != null) focus.Release();
         UIState.SetUIOpen(false);
@@ -378,13 +379,11 @@ public class AssemblyMinigame3D : MonoBehaviour
     private void RedrawSavedDrizzle()
     {
         if (!IsActive || station == null || station.Bowl.dressing == null) return;
-        drizzle = Minigame3DUtil.CreateLine("Drizzle", root.transform, DressingColor(station.Bowl.dressing), bowlRadius * drizzleWidth);
-        drizzle.positionCount = drawn.Count;
-        for (int i = 0; i < drawn.Count; i++) drizzle.SetPosition(i, OnSurface(drawn[i]));
+        DrawDrizzle(drawn, DressingColor(station.Bowl.dressing));
         if (IsSesame(station.Bowl.dressing)) SprinkleSeeds();
     }
 
-    // ---- dressing zigzag
+    // ---- dressing (tuang bebas)
 
     private void StartPour()
     {
@@ -392,28 +391,15 @@ public class AssemblyMinigame3D : MonoBehaviour
         tracing = false;
         progress = 0f;
         drawn.Clear();
+        ClearDrizzles();
         heldSlot.go.SetActive(false);
         held = Minigame3DUtil.Spawn(heldSlot.item.model3D, heldSlot.home, Quaternion.identity, bottleScale * heldSlot.item.modelScale, root.transform);
         if (autoFit) Minigame3DUtil.FitSize(held, bowlRadius * 1.5f);
         if (held == null) held = Minigame3DUtil.Marker("Bottle", root.transform, heldSlot.home, bowlRadius * 0.4f, DressingColor(heldSlot.item));
 
-        path.Clear();
-        float x = bowlRadius * 0.55f, top = bowlRadius * 0.45f;
-        for (int i = 0; i < 6; i++) path.Add(new Vector2(i % 2 == 0 ? -x : x, Mathf.Lerp(top, -top, i / 5f)));
-        pathLength = 0f;
-        for (int i = 1; i < path.Count; i++) pathLength += Vector2.Distance(path[i - 1], path[i]);
-
-        guide = Minigame3DUtil.CreateLine("ZigzagGuide", root.transform, new Color(1f, 1f, 1f, 0.95f), bowlRadius * 0.03f, true);
-        int samples = 60;
-        guide.positionCount = samples + 1;
-        for (int i = 0; i <= samples; i++) guide.SetPosition(i, OnSurface(PointAt(pathLength * i / samples)) + Vector3.up * bowlRadius * 0.02f);
-        guide.material.mainTextureScale = new Vector2(pathLength / (bowlRadius * 0.08f), 1f);
-
-        startMarker = Minigame3DUtil.Marker("Start", root.transform, OnSurface(path[0]), bowlRadius * 0.14f, new Color(0.3f, 0.85f, 0.4f));
-        drizzle = Minigame3DUtil.CreateLine("Drizzle", root.transform, DressingColor(heldSlot.item), bowlRadius * drizzleWidth);
         stream = Minigame3DUtil.CreateLine("Stream", root.transform, DressingColor(heldSlot.item), bowlRadius * drizzleWidth * 0.5f);
-
-        statusText.text = $"Tahan klik di titik hijau, lalu tuang {heldSlot.item.displayName} mengikuti zigzag. Esc / klik kanan = batal";
+        stream.positionCount = 0;
+        statusText.text = $"Tahan klik kiri di atas mangkuk untuk menuang {heldSlot.item.displayName} sampai habis. Esc / klik kanan = batal";
     }
 
     private void UpdatePour()
@@ -421,62 +407,80 @@ public class AssemblyMinigame3D : MonoBehaviour
         if (!Minigame3DUtil.MouseOnPlane(cam, bowlTop + bowlRadius * 0.15f, out Vector3 p)) return;
         Vector2 local = ToLocal(p);
         bool holding = Input.GetMouseButton(0);
+        bool overBowl = local.magnitude <= bowlRadius * 0.85f;
+        bool pouring = holding && overBowl;
 
         // botol mengikuti mouse, miring saat menuang
         if (held != null)
         {
             Vector3 hp = p + Vector3.up * bowlRadius * 0.9f;
             held.transform.position = Vector3.Lerp(held.transform.position, hp, 1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
-            Quaternion tilt = Quaternion.LookRotation(fwd) * Quaternion.Euler(tracing && holding ? 150f : 15f, 0f, 0f);
+            Quaternion tilt = Quaternion.LookRotation(fwd) * Quaternion.Euler(pouring ? 150f : 15f, 0f, 0f);
             held.transform.rotation = Quaternion.Slerp(held.transform.rotation, tilt, 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime));
-        }
-
-        Vector2 current = PointAt(progress);
-        if (startMarker != null)
-        {
-            startMarker.transform.position = OnSurface(current) + Vector3.up * bowlRadius * 0.03f;
-            startMarker.transform.localScale = Vector3.one * bowlRadius * 0.14f * (1f + Mathf.Sin(Time.unscaledTime * 8f) * 0.15f);
         }
 
         if (Input.GetMouseButtonDown(1)) { CancelPour("Batal menuang dressing"); return; }
 
-        if (Input.GetMouseButtonDown(0))
+        if (!pouring)
         {
-            if ((local - current).magnitude <= bowlRadius * startRatio) tracing = true;
-            else statusText.text = "Mulai menuang dari titik hijau";
-        }
-        if (tracing && Input.GetMouseButtonUp(0))
-        {
-            tracing = false;
-            statusText.text = "Lanjutkan dari titik hijau sampai garis selesai";
-        }
-
-        bool pouring = tracing && holding;
-        stream.positionCount = pouring ? 2 : 0;
-        if (!pouring) return;
-
-        float s = ProjectOnPath(local, progress, out float dist);
-        if (dist > bowlRadius * followRatio)
-        {
-            tracing = false;
-            statusText.text = "Terlalu jauh dari garis, kembali ke titik hijau";
+            stream.positionCount = 0;
+            if (tracing) { tracing = false; drawn.Add(new Vector2(float.NaN, float.NaN)); }   // putus: garis baru saat menuang lagi
+            if (holding && !overBowl) statusText.text = "Arahkan botol ke atas mangkuk";
+            else if (progress > 0f) statusText.text = $"Sisa {heldSlot.item.displayName}: {Mathf.CeilToInt((1f - progress) * 100f)}%  (tahan klik untuk lanjut menuang)";
             return;
         }
-        if (s > progress && s - progress < bowlRadius * 0.8f) progress = s;
+
+        if (!tracing)
+        {
+            tracing = true;
+            drizzle = Minigame3DUtil.CreateLine("Drizzle", root.transform, DressingColor(heldSlot.item), bowlRadius * drizzleWidth);
+            drizzle.positionCount = 0;
+            drizzles.Add(drizzle);
+        }
+
+        progress = Mathf.Min(1f, progress + Time.unscaledDeltaTime / Mathf.Max(0.2f, pourSeconds));
 
         Vector3 hit = OnSurface(local);
+        stream.positionCount = 2;
         stream.SetPosition(0, p + Vector3.up * bowlRadius * 0.6f);
         stream.SetPosition(1, hit);
 
-        if (drawn.Count == 0 || (drawn[drawn.Count - 1] - local).magnitude > bowlRadius * 0.04f)
+        Vector2 last = drawn.Count > 0 ? drawn[drawn.Count - 1] : new Vector2(float.NaN, float.NaN);
+        if (float.IsNaN(last.x) || (last - local).magnitude > bowlRadius * 0.04f)
         {
             drawn.Add(local);
-            drizzle.positionCount = drawn.Count;
-            drizzle.SetPosition(drawn.Count - 1, hit + Vector3.up * bowlRadius * 0.01f);
+            drizzle.positionCount++;
+            drizzle.SetPosition(drizzle.positionCount - 1, hit + Vector3.up * bowlRadius * 0.01f);
         }
 
-        statusText.text = $"Menuang {heldSlot.item.displayName}... {Mathf.Min(100, Mathf.FloorToInt(progress / pathLength * 100f))}%";
-        if (progress >= pathLength * 0.97f) FinishPour();
+        statusText.text = $"Menuang {heldSlot.item.displayName}... sisa {Mathf.CeilToInt((1f - progress) * 100f)}%";
+        if (progress >= 1f) FinishPour();
+    }
+
+    private void ClearDrizzles()
+    {
+        foreach (var d in drizzles) if (d != null) Destroy(d.gameObject);
+        drizzles.Clear();
+        drizzle = null;
+    }
+
+    /// <summary>Menggambar ulang dressing yang tersimpan (titik NaN = putus garis).</summary>
+    private void DrawDrizzle(List<Vector2> pts, Color color)
+    {
+        ClearDrizzles();
+        LineRenderer line = null;
+        foreach (var pt in pts)
+        {
+            if (float.IsNaN(pt.x)) { line = null; continue; }
+            if (line == null)
+            {
+                line = Minigame3DUtil.CreateLine("Drizzle", root.transform, color, bowlRadius * drizzleWidth);
+                line.positionCount = 0;
+                drizzles.Add(line);
+            }
+            line.positionCount++;
+            line.SetPosition(line.positionCount - 1, OnSurface(pt));
+        }
     }
 
     private void FinishPour()
@@ -503,7 +507,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         if (guide != null) Destroy(guide.gameObject);
         if (startMarker != null) Destroy(startMarker);
         if (stream != null) Destroy(stream.gameObject);
-        if (drizzle != null && (station == null || station.Bowl.dressing == null)) Destroy(drizzle.gameObject);
+        if (station == null || station.Bowl.dressing == null) ClearDrizzles();
         if (held != null) Destroy(held);
         if (heldSlot != null && heldSlot.go != null) heldSlot.go.SetActive(true);
         drawn.Clear();
@@ -516,6 +520,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         var rnd = new System.Random(5);
         for (int i = 0; i < drawn.Count; i += 2)
         {
+            if (float.IsNaN(drawn[i].x)) continue;
             Vector2 j = drawn[i] + new Vector2((float)rnd.NextDouble() - 0.5f, (float)rnd.NextDouble() - 0.5f) * bowlRadius * 0.05f;
             Color c = rnd.NextDouble() < 0.65 ? new Color(0.98f, 0.95f, 0.86f) : new Color(0.22f, 0.17f, 0.13f);
             seeds.Add(Minigame3DUtil.Marker("Seed", root.transform, OnSurface(j) + Vector3.up * bowlRadius * 0.025f, bowlRadius * 0.025f, c));
@@ -576,7 +581,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         savedDrizzle.Remove(station);
         foreach (var p in pieces) if (p != null) Destroy(p);
         pieces.Clear(); settling.Clear();
-        if (drizzle != null) Destroy(drizzle.gameObject);
+        ClearDrizzles();
         foreach (var s in seeds) if (s != null) Destroy(s);
         seeds.Clear();
         statusText.text = "Mangkuk dikosongkan, bahan kembali ke inventory";

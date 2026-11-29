@@ -29,6 +29,14 @@ public class GardenPlot : Interactable
     [Tooltip("Tinggi maksimal tanaman saat siap panen")]
     public float plantMaxSize = 0.8f;
 
+    [Header("Model tanaman 3D")]
+    [Tooltip("Pakai model 3D: Model 3D di asset benih (kalau diisi), kalau kosong Model 3D hasil panen (tomat/selada)")]
+    public bool useModel3D = true;
+    [Tooltip("Model tunas saat baru ditanam (opsional). Kosong = bola hijau kecil")]
+    public GameObject sproutPrefab;
+    [Tooltip("Sampai progres ini tanaman masih berupa tunas, setelahnya berganti model tomat/selada yang terus membesar")]
+    [Range(0f, 0.9f)] public float sproutUntil = 0.3f;
+
     [Header("Kunci (upgrade kebun)")]
     [Tooltip("Warna petak saat masih terkunci")]
     public Color lockedColor = new Color(0.35f, 0.35f, 0.35f, 1f);
@@ -46,6 +54,9 @@ public class GardenPlot : Interactable
 
     private GameObject plantVisual;
     private Renderer plantRenderer;
+    private GameObject modelInstance, modelSource, sproutInstance;
+    private float modelBaseSize = 1f;
+    private Vector3 modelBaseScale = Vector3.one;
     private GameObject statusBoard;
     private TextMeshProUGUI statusText;
     private RectTransform barFill;
@@ -244,6 +255,8 @@ public class GardenPlot : Interactable
     {
         bool show = state != State.Kosong && seed != null;
         plantVisual.SetActive(show);
+        if (modelInstance != null) modelInstance.SetActive(false);
+        if (sproutInstance != null) sproutInstance.SetActive(false);
         if (!show) return;
 
         // Ukuran tanaman mengikuti progres tumbuh
@@ -267,9 +280,85 @@ public class GardenPlot : Interactable
                                                        size / Mathf.Max(0.001f, ls.y),
                                                        size / Mathf.Max(0.001f, ls.z));
 
+        // ---- model 3D (tomat / selada) menggantikan bola
+        GameObject src = seed.model3D != null ? seed.model3D : (seed.harvestResult != null ? seed.harvestResult.model3D : null);
+        if (useModel3D && src != null)
+        {
+            plantVisual.SetActive(false);
+            Vector3 surface = new Vector3(center.x, topY, center.z);
+            bool tunas = state != State.SiapPanen && t < Mathf.Lerp(0.2f, 1f, sproutUntil);
+
+            if (tunas)
+            {
+                if (sproutPrefab != null)
+                {
+                    if (sproutInstance == null) sproutInstance = CreateModel(sproutPrefab, out _, out _);
+                    sproutInstance.SetActive(true);
+                    ScaleModel(sproutInstance, plantMaxSize * 0.35f, 1f, sproutPrefab.transform.localScale, surface);
+                }
+                else
+                {
+                    plantVisual.SetActive(true);
+                    plantVisual.transform.position = surface + Vector3.up * size * 0.25f;
+                    plantVisual.transform.localScale = new Vector3(size * 0.5f / Mathf.Max(0.001f, ls.x),
+                                                                   size * 0.5f / Mathf.Max(0.001f, ls.y),
+                                                                   size * 0.5f / Mathf.Max(0.001f, ls.z));
+                    if (plantRenderer != null) plantRenderer.material.color = new Color(0.35f, 0.7f, 0.3f);
+                }
+                return;
+            }
+
+            if (modelSource != src)
+            {
+                if (modelInstance != null) Destroy(modelInstance);
+                modelInstance = CreateModel(src, out modelBaseSize, out modelBaseScale);
+                modelSource = src;
+            }
+            modelInstance.SetActive(true);
+            ScaleModel(modelInstance, size, modelBaseSize, modelBaseScale, surface);
+            return;
+        }
+
         Color target = seed.harvestResult != null ? seed.harvestResult.color : seed.color;
         Color c = state == State.SiapPanen ? target : Color.Lerp(new Color(0.3f, 0.6f, 0.25f), target, t * 0.6f);
         if (plantRenderer != null) plantRenderer.material.color = c;
+    }
+
+    /// <summary>Membuat salinan model tanpa collider, lalu mengukur ukuran aslinya.</summary>
+    private GameObject CreateModel(GameObject prefab, out float baseSize, out Vector3 baseScale)
+    {
+        GameObject go = Instantiate(prefab);
+        go.name = "PlantModel_" + prefab.name;
+        foreach (var c in go.GetComponentsInChildren<Collider>()) Destroy(c);
+        foreach (var r in go.GetComponentsInChildren<Rigidbody>()) Destroy(r);
+        baseScale = go.transform.localScale;
+        Bounds b = new Bounds(go.transform.position, Vector3.zero);
+        bool any = false;
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
+        {
+            if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+        }
+        baseSize = any ? Mathf.Max(b.size.x, b.size.y, b.size.z, 0.0001f) : 1f;
+        go.transform.SetParent(transform, true);
+        return go;
+    }
+
+    /// <summary>Mengatur ukuran (sisi terbesar = size, satuan dunia) dan menaruh dasarnya di permukaan petak.</summary>
+    private void ScaleModel(GameObject go, float size, float baseSize, Vector3 baseScale, Vector3 surface)
+    {
+        float f = size / Mathf.Max(0.0001f, baseSize);
+        Vector3 ls = transform.lossyScale;
+        go.transform.localScale = new Vector3(baseScale.x * f / Mathf.Max(0.001f, ls.x),
+                                              baseScale.y * f / Mathf.Max(0.001f, ls.y),
+                                              baseScale.z * f / Mathf.Max(0.001f, ls.z));
+        go.transform.rotation = transform.rotation;   // ikut arah petak (tanpa putaran tambahan agar tidak miring)
+        go.transform.position = surface;
+        Bounds b = new Bounds(surface, Vector3.zero); bool any = false;
+        foreach (var r in go.GetComponentsInChildren<Renderer>())
+        {
+            if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+        }
+        if (any) go.transform.position += new Vector3(surface.x - b.center.x, surface.y - b.min.y, surface.z - b.center.z);
     }
 
     private void BuildStatusBoard()
