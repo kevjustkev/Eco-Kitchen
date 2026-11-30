@@ -1,0 +1,64 @@
+# Low-Poly Cash Register & Counter Material Library
+newmtl CounterWood
+Kd 0.62 0.43 0.27
+Ka 0.20 0.14 0.09
+Ks 0.05 0.05 0.05
+Ns 16.0
+d 1.0
+
+newmtl CounterTrim
+Kd 0.45 0.30 0.18
+Ka 0.15 0.10 0.06
+Ks 0.05 0.05 0.05
+Ns 16.0
+d 1.0
+
+newmtl CounterTop
+Kd 0.86 0.82 0.75
+Ka 0.25 0.24 0.22
+Ks 0.12 0.12 0.12
+Ns 32.0
+d 1.0
+
+newmtl RegisterBody
+Kd 0.88 0.90 0.92
+Ka 0.25 0.26 0.28
+Ks 0.20 0.20 0.20
+Ns 48.0
+d 1.0
+
+newmtl RegisterDark
+Kd 0.22 0.24 0.27
+Ka 0.08 0.08 0.10
+Ks 0.15 0.15 0.15
+Ns 32.0
+d 1.0
+
+newmtl KeypadDark
+Kd 0.15 0.16 0.18
+Ka 0.05 0.05 0.06
+Ks 0.10 0.10 0.10
+Ns 24.0
+d 1.0
+
+newmtl RegisterAccent
+Kd 0.24 0.62 0.48
+Ka 0.08 0.20 0.15
+Ks 0.15 0.15 0.15
+Ns 32.0
+d 1.0
+
+newmtl ScreenGlow
+Kd 0.35 0.78 0.92
+Ka 0.20 0.45 0.55
+Ke 0.18 0.40 0.48
+Ks 0.25 0.25 0.25
+Ns 64.0
+d 1.0
+
+newmtl ReceiptPaper
+Kd 0.96 0.95 0.92
+Ka 0.30 0.30 0.28
+Ks 0.05 0.05 0.05
+Ns 12.0
+d 1.0

@@ -40,12 +40,17 @@ public class GardenPlot : Interactable
     [Header("Kunci (upgrade kebun)")]
     [Tooltip("Warna petak saat masih terkunci")]
     public Color lockedColor = new Color(0.35f, 0.35f, 0.35f, 1f);
+    [Tooltip("Petak terkunci disembunyikan sepenuhnya (tidak terlihat dan tidak bisa didekati). Matikan untuk memakai Locked Color.")]
+    public bool hideWhenLocked = true;
 
     public bool IsLocked { get; private set; }
     public bool IsEmpty => state == State.Kosong;
 
     private Renderer plotRenderer;
     private Color originalColor;
+    private readonly System.Collections.Generic.List<Renderer> lockRenderers = new System.Collections.Generic.List<Renderer>();
+    private readonly System.Collections.Generic.List<Material[]> normalMats = new System.Collections.Generic.List<Material[]>();
+    private readonly System.Collections.Generic.List<Material[]> lockedMats = new System.Collections.Generic.List<Material[]>();
     private bool colorCached;
 
     private State state = State.Kosong;
@@ -86,18 +91,60 @@ public class GardenPlot : Interactable
     private void CacheRenderer()
     {
         if (colorCached) return;
-        plotRenderer = GetComponent<Renderer>();
-        if (plotRenderer != null)
+        // semua renderer yang terlihat: kubus petak sendiri dan/atau model tanah (child, mis. soil_visual)
+        lockRenderers.Clear(); normalMats.Clear(); lockedMats.Clear();
+        foreach (var r in GetComponentsInChildren<Renderer>())
         {
-            originalColor = plotRenderer.material.color;
-            colorCached = true;
+            if (!r.enabled || r is LineRenderer) continue;
+            Material[] normal = r.sharedMaterials;
+            Material[] tinted = new Material[normal.Length];
+            for (int i = 0; i < normal.Length; i++) tinted[i] = MakeLockedMaterial(normal[i]);
+            lockRenderers.Add(r); normalMats.Add(normal); lockedMats.Add(tinted);
         }
+        plotRenderer = GetComponent<Renderer>();
+        colorCached = true;
+        if (lockRenderers.Count == 0) Debug.LogWarning($"{name}: tidak ada renderer aktif untuk diwarnai saat terkunci.");
+    }
+
+    /// <summary>Salinan material yang digelapkan. Shader tanpa properti warna diganti URP Lit dengan tekstur yang sama.</summary>
+    private Material MakeLockedMaterial(Material src)
+    {
+        if (src == null) return null;
+        Material m;
+        bool hasColor = src.HasProperty("_BaseColor") || src.HasProperty("_Color");
+        if (hasColor) m = new Material(src);
+        else
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) return src;
+            m = new Material(lit);
+            Texture tex = null;
+            foreach (var prop in new[] { "_BaseMap", "_MainTex", "_Albedo", "_Texture", "_MainTexture" })
+                if (src.HasProperty(prop) && src.GetTexture(prop) != null) { tex = src.GetTexture(prop); break; }
+            if (tex != null) m.SetTexture("_BaseMap", tex);
+        }
+        m.name = src.name + " (Terkunci)";
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", m.GetColor("_BaseColor") * lockedColor);
+        if (m.HasProperty("_Color")) m.SetColor("_Color", m.GetColor("_Color") * lockedColor);
+        if (!hasColor && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", lockedColor);
+        return m;
     }
 
     private void ApplyLockVisual()
     {
-        if (plotRenderer != null && colorCached)
-            plotRenderer.material.color = IsLocked ? lockedColor : originalColor;
+        if (!colorCached) return;
+        for (int i = 0; i < lockRenderers.Count; i++)
+        {
+            if (lockRenderers[i] == null) continue;
+            if (hideWhenLocked)
+            {
+                lockRenderers[i].sharedMaterials = normalMats[i];
+                lockRenderers[i].enabled = !IsLocked;
+            }
+            else lockRenderers[i].sharedMaterials = IsLocked ? lockedMats[i] : normalMats[i];
+        }
+        if (hideWhenLocked)
+            foreach (var c in GetComponents<Collider>()) c.enabled = !IsLocked;   // tidak bisa didekati saat tersembunyi
     }
 
     void Update()
