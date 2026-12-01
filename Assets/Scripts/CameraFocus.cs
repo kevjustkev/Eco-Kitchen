@@ -14,6 +14,8 @@ public class CameraFocus : MonoBehaviour
     private Quaternion fromRot, toRot;
     private float t = 1f;
     private bool focused, returning;
+    /// <summary>True selama kamera sedang di close-up minigame atau sedang kembali.</summary>
+    public bool IsBusy => focused || returning;
 
     public static CameraFocus Get()
     {
