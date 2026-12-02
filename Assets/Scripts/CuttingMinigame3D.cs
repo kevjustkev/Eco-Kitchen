@@ -259,6 +259,7 @@ public class CuttingMinigame3D : MonoBehaviour
         line.end.SetActive(false);
 
         ShowPopup(line.score == 2 ? "Perfect!" : (line.score == 1 ? "Good" : "Meleset"), c);
+        AudioManager.Play(Sfx.Chop);
         var anim = FindFirstObjectByType<PlayerAnimation>();
         if (anim != null) anim.PlayChop();
 
@@ -275,6 +276,7 @@ public class CuttingMinigame3D : MonoBehaviour
             float average = (float)total / lines.Count;
             finalGrade = average >= 1.67f ? CutGrade.Perfect : (average >= 0.84f ? CutGrade.Good : CutGrade.Bad);
             ShowResultPieces();
+            AudioManager.Play(finalGrade == CutGrade.Perfect ? Sfx.CutPerfect : (finalGrade == CutGrade.Good ? Sfx.CutGood : Sfx.CutBad));
             foreach (var l in lines) if (l.guide != null) l.guide.gameObject.SetActive(false);
             ShowPopup(finalGrade == CutGrade.Perfect ? "PERFECT!" : (finalGrade == CutGrade.Good ? "GOOD" : "BAD"), ScoreColor(finalGrade == CutGrade.Perfect ? 2 : finalGrade == CutGrade.Good ? 1 : 0), 64);
             hintText.text = ""; progressText.text = "";

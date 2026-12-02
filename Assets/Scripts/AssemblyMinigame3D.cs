@@ -148,6 +148,7 @@ public class AssemblyMinigame3D : MonoBehaviour
 
     public void End()
     {
+        AudioManager.StopLoop();
         IsActive = false;
         mode = Mode.None;
         if (root != null) Destroy(root);
@@ -326,6 +327,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         IngredientData item = heldSlot.item;
         if (station.TryAdd(item, out string msg))
         {
+            AudioManager.Play(Sfx.DropIngredient);
             DropPieceIntoBowl(item, pos);
             for (int i = 1; i < Mathf.Max(1, piecesPerIngredient); i++)
                 DropPieceIntoBowl(item, RandomInBowl(0.6f, i));
@@ -409,6 +411,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         bool holding = Input.GetMouseButton(0);
         bool overBowl = local.magnitude <= bowlRadius * 0.85f;
         bool pouring = holding && overBowl;
+        if (pouring) AudioManager.PlayLoop(Sfx.Pour); else AudioManager.StopLoop();
 
         // botol mengikuti mouse, miring saat menuang
         if (held != null)
@@ -485,6 +488,7 @@ public class AssemblyMinigame3D : MonoBehaviour
 
     private void FinishPour()
     {
+        AudioManager.StopLoop();
         IngredientData dressing = heldSlot.item;
         if (station.TryAdd(dressing, out string msg))
         {
@@ -504,6 +508,7 @@ public class AssemblyMinigame3D : MonoBehaviour
 
     private void CancelPour(string message)
     {
+        AudioManager.StopLoop();
         if (guide != null) Destroy(guide.gameObject);
         if (startMarker != null) Destroy(startMarker);
         if (stream != null) Destroy(stream.gameObject);
@@ -594,6 +599,7 @@ public class AssemblyMinigame3D : MonoBehaviour
         if (mode != Mode.None) return;
         if (station.TryTakeBowl(out string msg))
         {
+            AudioManager.Play(Sfx.SaladDone);
             savedDrizzle.Remove(station);
             if (NotificationUI.Instance != null) NotificationUI.Instance.Show(msg);
             End();

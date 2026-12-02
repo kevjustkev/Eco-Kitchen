@@ -220,6 +220,7 @@ public class GardenPlot : Interactable
                 growTimer = 0f;
                 state = requireCompost ? State.ButuhKompos : (requireWater ? State.ButuhAir : State.Tumbuh);
                 ShowMessage($"Menanam {s.displayName}");
+                AudioManager.Play(Sfx.Plant);
                 break;
 
             case State.ButuhKompos:
@@ -227,12 +228,14 @@ public class GardenPlot : Interactable
                 inv.RemoveItem(compostItem);
                 state = requireWater ? State.ButuhAir : State.Tumbuh;
                 ShowMessage("Tanaman diberi kompos");
+                AudioManager.Play(Sfx.Compost);
                 break;
 
             case State.ButuhAir:
                 state = State.Tumbuh;
                 growTimer = 0f;
                 ShowMessage("Tanaman disiram, mulai tumbuh");
+                AudioManager.Play(Sfx.Water);
                 break;
 
             case State.Tumbuh:
@@ -242,6 +245,7 @@ public class GardenPlot : Interactable
             case State.SiapPanen:
                 inv.AddItem(seed.harvestResult, seed.harvestAmount);
                 ShowMessage($"Memanen {seed.harvestAmount} {seed.harvestResult.displayName}");
+                AudioManager.Play(Sfx.Harvest);
                 seed = null;
                 state = State.Kosong;
                 break;
@@ -258,6 +262,7 @@ public class GardenPlot : Interactable
             InventoryManager.Instance.AddItem(wasteItem);
 
         ShowMessage("Tanaman dicabut");
+        AudioManager.Play(Sfx.Uproot);
         seed = null;
         state = State.Kosong;
         Refresh();

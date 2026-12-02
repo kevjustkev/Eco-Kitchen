@@ -1,0 +1,209 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5898406448793289867
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6540191934668380460}
+  - component: {fileID: 5716080400624802667}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6540191934668380460
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5898406448793289867}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 7.97581, y: -0, z: -0.54282}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5716080400624802667
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5898406448793289867}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c34aca894a5fb99458caba97d58bc990, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  menuMusic: {fileID: 0}
+  gameMusic: {fileID: 8300000, guid: 76f5184d04ff97b4084963f39803eb28, type: 3}
+  menuSceneKeyword: Menu
+  musicFadeTime: 1
+  masterVolume: 1
+  musicVolume: 0.374
+  sfxVolume: 0.8
+  sounds:
+  - name: Click
+    type: 0
+    clips:
+    - {fileID: 8300000, guid: cd55bd048b736394094b1576e5df4dd6, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Hover
+    type: 1
+    clips: []
+    volume: 1
+    pitchRandom: 0.05
+  - name: Notification
+    type: 2
+    clips: []
+    volume: 1
+    pitchRandom: 0.05
+  - name: Chop
+    type: 3
+    clips:
+    - {fileID: 8300000, guid: 471945ea90a17194b910adcc8c42dce2, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: CutPerfect
+    type: 4
+    clips:
+    - {fileID: 8300000, guid: 07ed600a1ba9d26468f60640fd13631f, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: CutGood
+    type: 5
+    clips:
+    - {fileID: 8300000, guid: d3358d6e003b5a54698e1874809f3135, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: CutBad
+    type: 6
+    clips:
+    - {fileID: 8300000, guid: 7dadf532877f4034abb3d1d7955e9443, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: DropIngredient
+    type: 7
+    clips:
+    - {fileID: 8300000, guid: 2750a9fcdf876d842b77ee23f5a8f118, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Pour
+    type: 8
+    clips:
+    - {fileID: 8300000, guid: 0430b1486377e59448570f150791995a, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: SaladDone
+    type: 9
+    clips:
+    - {fileID: 8300000, guid: 917f4db1497b94f41807d3f731e99819, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Plant
+    type: 10
+    clips:
+    - {fileID: 8300000, guid: e54649f5188a6d04b8f0d9b3225cf65c, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Compost
+    type: 11
+    clips:
+    - {fileID: 8300000, guid: 7d6a29f3fd376f14ca8c701f76e9cdd4, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Water
+    type: 12
+    clips:
+    - {fileID: 8300000, guid: 7c4149b48d6842543a1ac7ec6618139e, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Harvest
+    type: 13
+    clips:
+    - {fileID: 8300000, guid: e70643a4118468c4baed4bc5dfce4639, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Uproot
+    type: 14
+    clips: []
+    volume: 1
+    pitchRandom: 0.05
+  - name: CustomerArrive
+    type: 15
+    clips:
+    - {fileID: 8300000, guid: 3410148da15446a4c870bdd93688c99e, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: OrderSuccess
+    type: 16
+    clips:
+    - {fileID: 8300000, guid: 044145da57a87544b9ea53bffa1bef15, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: OrderFail
+    type: 17
+    clips:
+    - {fileID: 8300000, guid: 492eeffe2e2b3704e876782bb5bfac7b, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Coin
+    type: 18
+    clips:
+    - {fileID: 8300000, guid: 75b1a43bc46d68b48a00b25065e78b90, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: ShopOpen
+    type: 19
+    clips:
+    - {fileID: 8300000, guid: 3410148da15446a4c870bdd93688c99e, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: DayEnd
+    type: 20
+    clips:
+    - {fileID: 8300000, guid: 7e22d51dcccfe244b9da48f66b528c47, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Upgrade
+    type: 21
+    clips:
+    - {fileID: 8300000, guid: 8c3907274111c384e806d1482f0dd9c4, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Win
+    type: 22
+    clips:
+    - {fileID: 8300000, guid: 4a90d49f5261fd248a1f73a83793a8a3, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Lose
+    type: 23
+    clips:
+    - {fileID: 8300000, guid: de61656fffe438c4e9ab31626cec5acf, type: 3}
+    volume: 1
+    pitchRandom: 0.05
+  - name: Footstep
+    type: 24
+    clips: []
+    volume: 1
+    pitchRandom: 0.05
+  autoUiClick: 1
+  autoCoin: 1
+  autoReputation: 1
+  autoCustomerArrive: 1
+  autoShopOpenClose: 1
+  autoUpgrade: 1
+  autoFootsteps: 1
+  walkStepInterval: 0.45
+  runStepInterval: 0.3
