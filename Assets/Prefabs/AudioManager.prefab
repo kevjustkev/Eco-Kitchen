@@ -44,7 +44,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c34aca894a5fb99458caba97d58bc990, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  menuMusic: {fileID: 0}
+  menuMusic: {fileID: 8300000, guid: 26bbdaed2afd89b40824266e438fdbc9, type: 3}
   gameMusic: {fileID: 8300000, guid: 76f5184d04ff97b4084963f39803eb28, type: 3}
   menuSceneKeyword: Menu
   musicFadeTime: 1
